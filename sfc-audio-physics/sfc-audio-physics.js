@@ -4,7 +4,7 @@
 if(window.SFCAudioPhysics||!window.SFCLive)return;
 var HowlCtor=window.Howl,HowlerObj=window.Howler;
 var base='./sfc-audio-physics/assets/';
-var localAssets={whistle:['assets/whistle-01.b64','assets/whistle-02.b64'],goal:['assets/goal-01.b64','assets/goal-02.b64','assets/goal-03.b64'],enabled:['assets/enabled-01.b64']};
+var localAssets={whistle:['assets/whistle-01.b64','assets/whistle-02.b64','assets/whistle-03.b64'],goal:['assets/goal-01.b64','assets/goal-02.b64','assets/goal-03.b64','assets/goal-04.b64','assets/goal-05.b64','assets/goal-06.b64'],enabled:['assets/enabled-01.b64']};
 var enabled=false,board=null,observer=null,timer=null,matchIds=typeof WeakMap==='function'?new WeakMap():null,nextMatchId=1,activeId=null;
 var seen=Object.create(null),startPlayed=Object.create(null),lastPlayed='nenhum',counts={whistle:0,goal:0,enabled:0},errors=[];
 var howl={};
