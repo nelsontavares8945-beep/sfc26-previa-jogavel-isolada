@@ -1,7 +1,7 @@
 /* Isolated SFC 26 match audio. Local original WAV assets; no save/result writes. */
 (function(){
 'use strict';
-if(window.SFCAudioPhysics||!window.SFCLive)return;
+if(window.SFCMatchAudio||!window.SFCLive)return;
 var HowlCtor=window.Howl,HowlerObj=window.Howler;
 var base='./sfc-audio-physics/assets/';
 var localAssets={whistle:['assets/whistle-01.b64','assets/whistle-02.b64','assets/whistle-03.b64'],goal:['assets/goal-01.b64','assets/goal-02.b64','assets/goal-03.b64','assets/goal-04.b64','assets/goal-05.b64','assets/goal-06.b64'],enabled:['assets/enabled-01.b64']};
@@ -68,6 +68,6 @@ function bind(){var found=document.querySelector('.sl-board');if(found!==board){
  else if(board){button();process()}}
 ['whistle','goal','enabled'].forEach(function(k){if(HowlCtor){try{howl[k]=new HowlCtor({src:[localAssets[k]||base+k+'.wav'],preload:true,volume:k==='enabled'?.8:.85,html5:false,onloaderror:function(_,e){recordError(k+' load',e)},onplayerror:function(_,e){recordError(k+' play',e);if(enabled)fallback(k)}});howl[k].on('loaderror',function(_,e){recordError(k+' load',e)})}catch(e){recordError(k+' init',e)}}});
 var app=document.getElementById('app')||document.body;new MutationObserver(bind).observe(app,{childList:true,subtree:true});window.addEventListener('pagehide',function(){if(timer)clearInterval(timer);if(observer)observer.disconnect();Object.keys(howl).forEach(function(k){try{howl[k].unload()}catch(_){}})});
-window.SFCAudioPhysics={version:'2.0.0',status:function(){var s=getState(),m=s&&s.match,r=m&&m.replay,ctx=audioContext(),loaded={};Object.keys(howl).forEach(function(k){loaded[k]=howl[k].state()});return{audioEnabled:enabled,buttonPresent:!!(board&&board.querySelector('[data-sfc-match-audio]')),stage:r&&r.stage,minute:r&&Number(r.minute).toFixed(2),audioContext:ctx?ctx.state:'not-created',assetsLoaded:loaded,lastPlayed:lastPlayed,playedCounts:Object.assign({},counts),errorCount:errors.length,lastErrors:errors.slice(-4),eventFeedId:'SFCLive.match.replay.halves[].events'}}};
+window.SFCMatchAudio={version:'2.1.0',status:function(){var s=getState(),m=s&&s.match,r=m&&m.replay,ctx=audioContext(),loaded={};Object.keys(howl).forEach(function(k){loaded[k]=howl[k].state()});return{audioEnabled:enabled,buttonPresent:!!(board&&board.querySelector('[data-sfc-match-audio]')),stage:r&&r.stage,minute:r&&Number(r.minute).toFixed(2),audioContext:ctx?ctx.state:'not-created',assetsLoaded:loaded,lastPlayed:lastPlayed,playedCounts:Object.assign({},counts),errorCount:errors.length,lastErrors:errors.slice(-4),eventFeedId:'SFCLive.match.replay.halves[].events'}}};
 bind();
 })();
