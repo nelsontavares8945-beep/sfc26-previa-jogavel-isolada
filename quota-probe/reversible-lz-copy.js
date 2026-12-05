@@ -1,7 +1,5 @@
 'use strict';
 
-// Experimental append-only localStorage shadow store. Legacy records remain byte-for-byte
-// untouched; each snapshot gets a fresh key in a namespace old builds never inspect.
 const LEGACY_PREFIX = 'sfc26.recuperada.carreiras.v1.';
 const SHADOW_PREFIX = 'sfc26.recuperada.carreiras.lzcopy.v1.';
 const CODEC_PREFIX = '\u0001SFC26LZ1:';
@@ -78,11 +76,20 @@ function decode(stored) {
 function codedError(code, message, cause) { const e = new Error(message); e.code = code; if (cause) e.cause = cause; return e; }
 function checksum(text) { let h = 0x811c9dc5; for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); }
 function validateId(id) { if (typeof id !== 'string' || !ID_RE.test(id)) throw codedError('INVALID_ID', 'Identificador de carreira inválido.'); }
-function snapshotKey(id, seq) { return SHADOW_PREFIX + id + '.' + String(seq).padStart(12, '0'); }
+function snapshotKey(id, seq, nonce) { return SHADOW_PREFIX + id + '.' + String(seq).padStart(12, '0') + '.' + nonce; }
+function randomNonce() {
+  const bytes = new Uint8Array(16);
+  try {
+    if (typeof globalThis !== 'undefined' && globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') globalThis.crypto.getRandomValues(bytes);
+    else if (typeof require === 'function') bytes.set(require('crypto').randomBytes(16));
+    else throw new Error('secure random unavailable');
+  } catch (e) { throw codedError('NO_RANDOM', 'Chave segura indisponível.', e); }
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
 function parseSnapshotKey(key) {
   if (typeof key !== 'string' || !key.startsWith(SHADOW_PREFIX)) return null;
-  const m = /^([a-f0-9]{32})\.(\d{12})$/.exec(key.slice(SHADOW_PREFIX.length));
-  return m ? { id: m[1], seq: Number(m[2]), key } : null;
+  const m = /^([a-f0-9]{32})\.(\d{12})\.([a-f0-9]{32})$/.exec(key.slice(SHADOW_PREFIX.length));
+  return m ? { id: m[1], seq: Number(m[2]), nonce: m[3], key } : null;
 }
 function parseEnvelope(value) {
   if (typeof value !== 'string') throw codedError('CORRUPT_COPY', 'Cópia ausente ou inválida.');
@@ -144,17 +151,14 @@ function createSafeCareerStore(storage, options) {
     if (typeof text !== 'string' || text.length > MAX_INPUT) throw codedError('TOO_LARGE', 'O salvamento excede o limite experimental de 10 milhões de caracteres.');
     const existing = entries(id), seq = existing.length ? existing[existing.length - 1].seq + 1 : 1;
     if (!Number.isSafeInteger(seq) || seq > 999999999999) throw codedError('REVISION_LIMIT', 'Limite de revisões experimentais atingido.');
-    const key = snapshotKey(id, seq);
+    const key = snapshotKey(id, seq, randomNonce());
     let envelope;
     try { envelope = makeEnvelope(seq, text).value; } catch (e) { throw codedError('ENCODE_FAILED', 'Não foi possível preparar a cópia sem alterar o original.', e); }
     try {
-      // Refuse collisions rather than ever replacing a previously written snapshot.
       if (storage.getItem(key) !== null) throw codedError('KEY_EXISTS', 'A revisão já existe; nenhuma cópia foi sobrescrita.');
       storage.setItem(key, envelope);
     } catch (e) {
       if (e && e.code === 'KEY_EXISTS') throw e;
-      // localStorage normally makes setItem atomic. If a provider reports failure after
-      // committing, accept only an exact, independently verified read-back.
       try {
         const stored = storage.getItem(key);
         if (stored === envelope) {
