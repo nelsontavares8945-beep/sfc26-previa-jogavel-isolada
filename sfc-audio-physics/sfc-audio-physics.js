@@ -1,18 +1,73 @@
-/* Isolated SFC 26 replay audio + physics, no save writes. */
+/* Isolated SFC 26 match audio. Local original WAV assets; no save/result writes. */
 (function(){
-"use strict";
-if(window.SFCAudioPhysics||!window.SFCMotorV2)return;
-var enabled=false,physicsOk=!!(window.Matter&&Matter.Engine&&Matter.Bodies&&Matter.Body),engine=null,body=null,pitch=null,lastFrame=0,lastEvent="",ctx=null;
-var seen=typeof WeakSet==="function"?new WeakSet():null,fallback=[];
-function tone(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ctx)ctx=new C();if(ctx.state==="suspended")ctx.resume();var osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;osc.type="sine";osc.frequency.setValueAtTime(880,now);osc.frequency.exponentialRampToValueAtTime(660,now+.12);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+.30);osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+.31);}catch(_){}}
-function destroy(){try{if(engine&&Matter&&Matter.Engine)Matter.Engine.clear(engine);}catch(_){}engine=null;body=null;pitch=null;lastFrame=0;lastEvent="";}
-function eventNow(s){var m=s&&s.match,r=m&&m.replay;if(!r||r.version!==2||!Array.isArray(r.halves))return null;var i=(r.stage==="second"||r.stage==="end")?1:0,h=r.halves[i];if(!h||!Array.isArray(h.events))return null;var minute=Math.floor(Number(r.minute)||0),items=h.events.filter(function(e){return e&&e.minute===minute;});if(!items.length)return{minute:minute,index:i,event:null,signature:i+":"+minute+":none"};var hi=items.filter(function(e){return e.kind==="shot"||e.kind==="corner";}),fraction=Math.max(0,Math.min(.9999,(Number(r.minute)||0)-minute)),ix=hi.length?Math.min(hi.length-1,Math.floor(fraction*hi.length)):0,ev=hi.length?hi[ix]:items.filter(function(e){return e.kind==="possession";})[0]||items[0];return{minute:minute,index:i,event:ev,signature:i+":"+minute+":"+items.indexOf(ev)+":"+ev.kind+":"+ev.side};}
-function dest(item){var e=item.event;if(!e)return{x:500+(item.minute%4-1.5)*45,y:270+(item.minute%3-1)*55};var home=e.side==="home",x=home?360:640,y=180+((item.minute*37+item.index*61)%240);if(e.kind==="corner"){x=home?950:50;y=40+(item.minute*29%80);}if(e.kind==="shot"){x=home?970:30;y=e.goal?300:e.onTarget?270+(item.minute%3)*25:120+(item.minute%4)*85;}return{x:x,y:y};}
-function drive(){try{if(!physicsOk)return;var item=eventNow(window.SFCMotorV2.getState()),field=document.getElementById("replay-pitch");if(!item||!field||!field.classList.contains("sfc-visual-pitch")){destroy();return;}if(pitch!==field||!engine||!body){destroy();pitch=field;engine=Matter.Engine.create({enableSleeping:true});engine.gravity.x=0;engine.gravity.y=0;engine.gravity.scale=0;Matter.Composite.add(engine.world,[Matter.Bodies.rectangle(500,-12,1020,24,{isStatic:true}),Matter.Bodies.rectangle(500,612,1020,24,{isStatic:true}),Matter.Bodies.rectangle(-12,300,24,600,{isStatic:true}),Matter.Bodies.rectangle(1012,300,24,600,{isStatic:true}),body=Matter.Bodies.circle(500,300,7,{label:"sfc-replay-ball",restitution:.64,friction:.02,frictionAir:.035,density:.001})]);}var svg=field.querySelector(".sfc-ball");if(!svg)return;if(item.signature!==lastEvent){lastEvent=item.signature;var d=dest(item),dx=d.x-body.position.x,dy=d.y-body.position.y,len=Math.max(1,Math.sqrt(dx*dx+dy*dy));Matter.Sleeping.set(body,false);Matter.Body.setVelocity(body,{x:dx/len*7,y:dy/len*7});}var now=performance.now(),dt=lastFrame?Math.max(1,Math.min(16.66,now-lastFrame)):16.66;lastFrame=now;Matter.Engine.update(engine,dt);svg.setAttribute("transform","translate("+Math.max(15,Math.min(985,body.position.x)).toFixed(1)+" "+Math.max(15,Math.min(585,body.position.y)).toFixed(1)+")");}catch(_){physicsOk=false;destroy();}}
-function mark(node){if(!node||node.nodeType!==1)return;if(seen){if(seen.has(node))return;seen.add(node);}else{if(fallback.indexOf(node)!==-1)return;fallback.push(node);if(fallback.length>80)fallback.shift();}if(enabled)tone();}
-function watch(){var list=document.getElementById("live-feed");if(!list||list.__sfcAudioWatched)return;list.__sfcAudioWatched=true;Array.prototype.forEach.call(list.children,mark);if(window.MutationObserver)new MutationObserver(function(records){records.forEach(function(r){Array.prototype.forEach.call(r.addedNodes||[],function(n){if(n.nodeType===1){if(n.tagName==="LI")mark(n);Array.prototype.forEach.call(n.querySelectorAll?n.querySelectorAll("li"):[],mark);}});});}).observe(list,{childList:true,subtree:true});}
-function control(){var c=document.querySelector(".match-board .replay-controls");if(!c||c.querySelector("[data-sfc-audio-toggle]"))return;var b=document.createElement("button");b.type="button";b.setAttribute("data-sfc-audio-toggle","");b.setAttribute("aria-pressed","false");b.textContent="Ativar som";b.addEventListener("click",function(){enabled=!enabled;b.setAttribute("aria-pressed",String(enabled));b.textContent=enabled?"Som ligado · desligar":"Ativar som";if(enabled)tone();});c.insertBefore(b,c.firstChild||null);}
-function refresh(){control();watch();drive();}
-var old=window.refreshPitchReplay;if(typeof old==="function")window.refreshPitchReplay=function(){var r=old.apply(this,arguments);refresh();return r;};
-if(window.MutationObserver)new MutationObserver(refresh).observe(document.getElementById("app")||document.body,{childList:true,subtree:true});window.addEventListener("pagehide",destroy,false);window.SFCAudioPhysics={version:"1.0.0",status:function(){return{audioEnabled:enabled,physics:physicsOk,attached:!!pitch,matter:!!window.Matter};},stop:destroy};refresh();
+'use strict';
+if(window.SFCAudioPhysics||!window.SFCLive)return;
+var HowlCtor=window.Howl,HowlerObj=window.Howler;
+var base='./sfc-audio-physics/assets/';
+var localAssets={whistle:['assets/whistle-01.b64','assets/whistle-02.b64'],goal:['assets/goal-01.b64','assets/goal-02.b64','assets/goal-03.b64'],enabled:['assets/enabled-01.b64']};
+var enabled=false,board=null,observer=null,timer=null,matchIds=typeof WeakMap==='function'?new WeakMap():null,nextMatchId=1,activeId=null;
+var seen=Object.create(null),startPlayed=Object.create(null),lastPlayed='nenhum',counts={whistle:0,goal:0,enabled:0},errors=[];
+var howl={};
+function recordError(k,e){errors.push(k+': '+String(e&&e.message||e||'erro'));if(errors.length>8)errors.shift()}
+function audioContext(){return HowlerObj&&(HowlerObj.ctx||null)||null}
+function fallback(kind){try{
+ var C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
+ var ctx=audioContext()||new C();if(ctx.state==='suspended')ctx.resume();var now=ctx.currentTime;
+ if(kind==='whistle'){
+  [2100,2970].forEach(function(f){var o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(f,now);o.frequency.linearRampToValueAtTime(f*1.025,now+.42);g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.09,now+.025);g.gain.exponentialRampToValueAtTime(.0001,now+.62);o.connect(g);g.connect(ctx.destination);o.start(now);o.stop(now+.63)});
+ }else if(kind==='goal'){
+  [440,554.37,659.25].forEach(function(f,i){var o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.075,now+.06+i*.035);g.gain.exponentialRampToValueAtTime(.0001,now+.8);o.connect(g);g.connect(ctx.destination);o.start(now+i*.025);o.stop(now+.81)});
+ }else{var o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=740;g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.09,now+.01);g.gain.exponentialRampToValueAtTime(.0001,now+.16);o.connect(g);g.connect(ctx.destination);o.start(now);o.stop(now+.17)}
+ return true;
+ }catch(e){recordError('fallback',e);return false}}
+function play(kind){
+ if(!enabled)return false;
+ var sound=howl[kind],played=false;
+ try{if(sound&&sound.state()==='loaded'){if(HowlerObj&&HowlerObj.ctx&&HowlerObj.ctx.state==='suspended')HowlerObj.ctx.resume();sound.play();played=true}}
+ catch(e){recordError(kind,e)}
+ if(!played)played=fallback(kind);
+ if(played){lastPlayed=kind;counts[kind]=(counts[kind]||0)+1}
+ return played;
+}
+function getState(){try{return window.SFCLive&&window.SFCLive.getState?window.SFCLive.getState():null}catch(e){recordError('state',e);return null}}
+function matchId(m){if(!matchIds)return String(m.home)+'|'+String(m.away);var id=matchIds.get(m);if(!id){id='match-'+nextMatchId++;matchIds.set(m,id)}return id}
+function process(){
+ if(!board||!board.isConnected)return;
+ var s=getState(),m=s&&s.match,r=m&&m.replay;if(!m||!r||r.version!==2||!Array.isArray(r.halves))return;
+ var id=matchId(m);if(activeId!==id){activeId=id;seen[id]=Object.create(null);startPlayed[id]=false}
+ var minute=Number(r.minute)||0;
+ // A sound is tied to the real initial live state, not to a fabricated score/event.
+ if(!startPlayed[id]){
+  if(r.stage==='first'&&minute<=2.5){if(enabled&&play('whistle'))startPlayed[id]=true}
+  else if(r.stage!=='first'||minute>2.5)startPlayed[id]=true;
+ }
+ r.halves.forEach(function(half,hi){var list=half&&Array.isArray(half.events)?half.events:[];list.forEach(function(ev,i){
+  var key=hi+':'+i;if(seen[id][key])return;seen[id][key]=true;
+  if(enabled&&ev&&ev.kind==='shot'&&ev.goal===true)play('goal');
+ })});
+}
+function button(){
+ if(!board||!board.isConnected)return;
+ var b=board.querySelector('[data-sfc-match-audio]');if(b)return;
+ b=document.createElement('button');b.type='button';b.setAttribute('data-sfc-match-audio','');b.setAttribute('aria-pressed',String(enabled));
+ b.style.cssText='display:block;width:100%;min-height:48px;margin:0 0 10px;padding:12px 16px;border:2px solid #facc15;border-radius:12px;background:#713f12;color:#fff;font:700 16px/1.2 system-ui,sans-serif;box-shadow:0 3px 12px #0008;touch-action:manipulation;cursor:pointer';
+ function label(){b.textContent=enabled?'🔊 Som ativado · toque para desligar':'🔇 Ativar som';b.setAttribute('aria-pressed',String(enabled));b.title=enabled?'Desativar efeitos de áudio':'Ativar e testar o áudio da partida'}
+ label();b.addEventListener('click',function(){
+  enabled=!enabled;label();
+  if(enabled){try{if(HowlerObj&&HowlerObj.ctx&&HowlerObj.ctx.state==='suspended')HowlerObj.ctx.resume()}catch(e){recordError('resume',e)}
+   var s=getState(),m=s&&s.match,r=m&&m.replay,minute=Number(r&&r.minute)||0;
+   // The tap itself confirms audio. At kickoff, prefer the real initial whistle instead.
+   if(r&&r.stage==='first'&&minute<=2.5&&!startPlayed[matchId(m)]){if(play('whistle'))startPlayed[matchId(m)]=true}else play('enabled');
+   process();
+  }
+ });
+ // Insert outside the controls renderer so paint() cannot erase the toggle.
+ var header=board.querySelector('.sl-header');if(header&&header.nextSibling)board.insertBefore(b,header.nextSibling);else board.insertBefore(b,board.firstChild);
+}
+function bind(){var found=document.querySelector('.sl-board');if(found!==board){if(board&&board!==found){if(observer)observer.disconnect();board=null}board=found;if(board){button();observer=new MutationObserver(function(){button();process()});observer.observe(board,{childList:true,subtree:true});if(timer)clearInterval(timer);timer=setInterval(process,150);process()}else{if(timer)clearInterval(timer);timer=null;activeId=null}}
+ else if(board){button();process()}}
+['whistle','goal','enabled'].forEach(function(k){if(HowlCtor){try{howl[k]=new HowlCtor({src:[localAssets[k]||base+k+'.wav'],preload:true,volume:k==='enabled'?.8:.85,html5:false,onloaderror:function(_,e){recordError(k+' load',e)},onplayerror:function(_,e){recordError(k+' play',e);if(enabled)fallback(k)}});howl[k].on('loaderror',function(_,e){recordError(k+' load',e)})}catch(e){recordError(k+' init',e)}}});
+var app=document.getElementById('app')||document.body;new MutationObserver(bind).observe(app,{childList:true,subtree:true});window.addEventListener('pagehide',function(){if(timer)clearInterval(timer);if(observer)observer.disconnect();Object.keys(howl).forEach(function(k){try{howl[k].unload()}catch(_){}})});
+window.SFCAudioPhysics={version:'2.0.0',status:function(){var s=getState(),m=s&&s.match,r=m&&m.replay,ctx=audioContext(),loaded={};Object.keys(howl).forEach(function(k){loaded[k]=howl[k].state()});return{audioEnabled:enabled,buttonPresent:!!(board&&board.querySelector('[data-sfc-match-audio]')),stage:r&&r.stage,minute:r&&Number(r.minute).toFixed(2),audioContext:ctx?ctx.state:'not-created',assetsLoaded:loaded,lastPlayed:lastPlayed,playedCounts:Object.assign({},counts),errorCount:errors.length,lastErrors:errors.slice(-4),eventFeedId:'SFCLive.match.replay.halves[].events'}}};
+bind();
 })();
