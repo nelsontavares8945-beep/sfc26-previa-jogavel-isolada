@@ -76,7 +76,9 @@
     var title = doc.createElement('h2'); title.textContent = 'Análise da carreira'; panel.appendChild(title);
     var intro = doc.createElement('p'); intro.className = 'sfc-chart-note'; intro.textContent = 'Somente resultados e classificação já registrados nesta carreira; os gráficos não alteram o save.'; panel.appendChild(intro);
     var grid = doc.createElement('div'); grid.className = 'sfc-chart-grid'; panel.appendChild(grid);
+    container.appendChild(panel); mounted = panel;
     var count = 0;
+    try {
     if (data.standings) {
       var rank = card(doc, 'Pontos e gols da liga', 'Classificação atual; clubes ordenados pelos pontos reais do campeonato.'); grid.appendChild(rank.box);
       newChart(rank.canvas, { type: 'bar', data: { labels: data.standings.labels, datasets: [
@@ -90,8 +92,13 @@
       newChart(trend.canvas, { type: 'line', data: { labels: data.progress.labels, datasets: [{ label: 'Pontos', data: data.progress.points, borderColor: '#4dd897', backgroundColor: 'rgba(77,216,151,.15)', pointBackgroundColor: '#4dd897', fill: true, lineTension: 0, borderWidth: 2 }] }, options: chartOptions('Pontos') }); count++;
     }
     if (!count) { var empty = doc.createElement('p'); empty.className = 'sfc-chart-note'; empty.textContent = 'Ainda não há classificação ou placares completos suficientes para montar gráficos.'; grid.appendChild(empty); }
-    container.appendChild(panel); mounted = panel;
     return { rendered: count > 0, chartCount: count, panel: panel, data: data };
+    } catch (error) {
+      destroyCharts();
+      if (panel.parentNode) panel.parentNode.removeChild(panel);
+      mounted = null;
+      return { rendered: false, reason: 'falha ao criar gráficos', error: error };
+    }
   }
   function clear() { destroyCharts(); if (mounted && mounted.parentNode) mounted.parentNode.removeChild(mounted); mounted = null; }
   function sync() {
