@@ -1,0 +1,5 @@
+SFC 26 isolated preview — match audio assets
+
+The whistle, goal cue, and activation tone are original synthesized mono 8-bit WAV sounds. Their base64 payloads are stored in local text shards under sfc-audio-physics/assets/ and assembled in-browser; no third-party recordings, external sound requests, or remote audio services are used. The synthesized sounds are released under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/ .
+
+The local Howler.js audio engine is MIT licensed; see vendor/LICENSE-Howler.js.txt. This additive match-audio patch is an original change. Opt-in only; it does not modify scores, match events, or saves.
