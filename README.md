@@ -9,6 +9,9 @@ Prévia web baseada no `assets/index.html` extraído do APK SFC26-fluido2-androi
 - Replay 2D: Matter.js move a bola SVG segundo eventos V2, sem alterar resultado ou save. Não é partida 3D.
 - Áudio opcional: sinal curto sintetizado com Web Audio após toque do jogador; sem chamada remota para áudio.
 - Carregador contorna a compressão gzip do GitHub Pages: valida o tamanho descomprimido de cada parte da base (38.895.410 bytes no total).
+- Carregador com cache do navegador, até três tentativas por parte e barra de progresso mais clara.
+- Integração local liberada pela política de segurança da página; Chart.js, Matter.js, Howler e os adaptadores executam no navegador.
+- Suporte básico de aplicativo instalado/offline por manifest e Service Worker para recursos locais.
 
 ## Teste e limites
 Aguarde o download inicial (~39 MB). Crie uma carreira descartável; os dados deste navegador são independentes dos saves do APK. Gráficos precisam de dados de carreira; os efeitos de replay só aparecem durante um replay. APK não foi gerado. O teste de Android 10/WebView ainda é necessário.
