@@ -1,4 +1,5 @@
-const CACHE = "sfc26-shell-v2";
+const CACHE = "sfc26-shell-v3";
+const CACHE_PREFIX = "sfc26-shell-";
 const SHELL = [
   "./",
   "./manifest.webmanifest",
@@ -15,7 +16,7 @@ self.addEventListener("install", event => {
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))
+    Promise.all(keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE).map(key => caches.delete(key)))
   ).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", event => {
