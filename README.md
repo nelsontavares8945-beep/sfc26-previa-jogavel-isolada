@@ -11,7 +11,7 @@ Prévia web baseada no `assets/index.html` extraído do APK SFC26-fluido2-androi
 - Carregador contorna a compressão gzip do GitHub Pages: valida o tamanho descomprimido de cada parte da base (38.895.410 bytes no total).
 - Carregador com cache do navegador, até três tentativas por parte e barra de progresso mais clara.
 - Integração local liberada pela política de segurança da página; Chart.js, Matter.js, Howler e os adaptadores executam no navegador.
-- Suporte básico de aplicativo instalado/offline por manifest e Service Worker para recursos locais.
+- Suporte básico de aplicativo instalado/offline por manifest e Service Worker: páginas buscam atualizações online primeiro e usam o cache se a rede falhar; arquivos locais permanecem cache-first.
 
 ## Teste e limites
 Aguarde o download inicial (~39 MB). Crie uma carreira descartável; os dados deste navegador são independentes dos saves do APK. Gráficos precisam de dados de carreira; os efeitos de replay só aparecem durante um replay. APK não foi gerado. O teste de Android 10/WebView ainda é necessário.
