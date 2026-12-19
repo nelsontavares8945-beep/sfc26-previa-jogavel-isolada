@@ -1,0 +1,40 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.nelsontavares.jarvis"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.nelsontavares.jarvis"
+        minSdk 24
+        targetSdk 28
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += layout.buildDirectory.dir("generated/jarvisAssets")
+        }
+    }
+}
+
+def jarvisWebFiles = [
+    "assistente.html",
+    "assistente-icon.svg",
+    "manifest.webmanifest",
+    "service-worker.js"
+]
+
+tasks.register("copyJarvisWebAssets", Copy) {
+    from(rootProject.projectDir.parentFile) {
+        include jarvisWebFiles
+    }
+    into(layout.buildDirectory.dir("generated/jarvisAssets"))
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyJarvisWebAssets")
+}

@@ -566,6 +566,10 @@
         if (event.key === "Enter") loadRepo();
       });
       $("install-app").addEventListener("click", async () => {
+        if (location.protocol === "file:") {
+          notify("Jarvis já está instalado neste aparelho.");
+          return;
+        }
         if (installPrompt) {
           installPrompt.prompt();
           await installPrompt.userChoice;
@@ -582,6 +586,9 @@
         navigator.serviceWorker.register("./service-worker.js").catch((error) => {
           console.error("Não foi possível registrar o modo instalável:", error);
         });
+      }
+      if (location.protocol === "file:") {
+        $("install-app").textContent = "Jarvis instalado";
       }
       checkOllama();
     })();
