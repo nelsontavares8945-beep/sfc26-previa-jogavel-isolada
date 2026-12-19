@@ -1,0 +1,20 @@
+{
+  "id": "./assistente.html",
+  "name": "Jarvis — IA gratuita",
+  "short_name": "Jarvis",
+  "description": "Converse com um modelo local e leia repositórios do GitHub.",
+  "start_url": "./assistente.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10151d",
+  "theme_color": "#10151d",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assistente-icon.svg",
+      "sizes": "192x192 512x512 any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
